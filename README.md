@@ -4,12 +4,10 @@ An explainable friend recommendation system built on the **Stanford SNAP Faceboo
 
 ---
 
-## Live Interactive Dashboard
+## Live Deployments
 
-The static web dashboard in [index.html](index.html) is ready for GitHub Pages (`adya177.github.io/Link-prediction-Recommender`) and includes:
-- **Interactive Friend Recommender:** Switch between **Random Forest Ensemble** and **Adaptive Degree Agent**, inspect mutual-friend explanations, view the local ego-network graph, and export recommendations to CSV.
-- **Empirical Benchmarks:** ROC-AUC comparisons, Random Forest confusion matrix, and feature importance charts.
-- **Methodology & Formulas:** Mathematical definitions and graph partitioning breakdown.
+- **Gradio Web App (Render):** [socialconnect-ai-recommender.onrender.com](https://socialconnect-ai-recommender.onrender.com/) — Runs the live Python + scikit-learn Random Forest backend (`app.py`) on the full SNAP Facebook dataset.
+- **Interactive Dashboard (GitHub Pages):** [adya177.github.io/Link-prediction-Recommender](https://adya177.github.io/Link-prediction-Recommender/) — Static browser dashboard (`index.html`) featuring an in-browser demo recommender, ego-network visualization, empirical benchmark charts, and CSV export.
 
 ---
 
