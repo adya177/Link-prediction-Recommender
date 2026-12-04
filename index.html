@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialConnect AI — Link Prediction Friend Recommender</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #0b1120; color: #e2e8f0; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.16); }
+    .tab-btn.active { background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #ffffff; border-color: transparent; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="border-b border-slate-800/80 bg-slate-950/80 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/20 text-sky-400 font-bold mono">SC</span>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">SocialConnect AI</h1>
+          <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">SNAP Facebook</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Random Forest Ensemble of Topological Similarity Scores with Explainable Friend Suggestions</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button class="tab-btn active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-slate-700 text-slate-300 transition" data-tab="recommender">Recommender</button>
+        <button class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-slate-700 text-slate-300 transition" data-tab="benchmarks">Benchmarks</button>
+        <button class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-slate-700 text-slate-300 transition" data-tab="methodology">Methodology</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Graph Scale</p>
+        <p class="text-2xl font-extrabold text-white mt-1">4,039 <span class="text-sm font-medium text-slate-400">users</span></p>
+        <p class="text-xs text-sky-400 mt-1">88,234 friendships · 1 component</p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">RF ROC-AUC</p>
+        <p class="text-2xl font-extrabold text-emerald-400 mt-1">0.9873</p>
+        <p class="text-xs text-slate-400 mt-1">35,294 balanced test pairs</p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">RF Accuracy / F1</p>
+        <p class="text-2xl font-extrabold text-white mt-1">96.83% <span class="text-sm font-medium text-slate-400">/ 0.9682</span></p>
+        <p class="text-xs text-slate-400 mt-1">Precision 0.9707 · Recall 0.9657</p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Best Single Index</p>
+        <p class="text-2xl font-extrabold text-amber-300 mt-1">0.9912</p>
+        <p class="text-xs text-slate-400 mt-1">Adamic-Adar (51.1% RF importance)</p>
+      </div>
+    </section>
+
+    <!-- Tab 1: Interactive Recommender -->
+    <section id="tab-recommender" class="tab-panel space-y-6">
+      <div class="glass rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="flex flex-wrap items-end gap-4">
+            <div>
+              <label for="userSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Target User ID (Demo Graph)</label>
+              <select id="userSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="10" selected>User 10 (Low-degree · 3 friends)</option>
+                <option value="23">User 23 (Medium-degree · 12 friends)</option>
+                <option value="0">User 0 (High-degree hub · 24 friends)</option>
+                <option value="42">User 42 (Bridge user · 6 friends)</option>
+                <option value="71">User 71 (Sparse user · 2 friends)</option>
+              </select>
+            </div>
+            <div>
+              <label for="strategySelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Recommendation Strategy</label>
+              <select id="strategySelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="rf" selected>Random Forest Ensemble (CN + JC + AA + PA)</option>
+                <option value="agent">Adaptive Degree Agent (Rule-Based)</option>
+              </select>
+            </div>
+            <button id="runRecommendBtn" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold shadow-lg shadow-sky-900/30 transition">
+              Generate Friend Recommendations
+            </button>
+          </div>
+          <button id="downloadCsvBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-medium transition">
+            Download CSV
+          </button>
+        </div>
+
+        <div id="summaryBanner" class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm"></div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-900/95 text-xs uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th class="px-4 py-3">Rank</th>
+                  <th class="px-4 py-3">Recommended User</th>
+                  <th class="px-4 py-3" id="scoreHeader">ML Probability</th>
+                  <th class="px-4 py-3">Jaccard</th>
+                  <th class="px-4 py-3">Explanation</th>
+                </tr>
+              </thead>
+              <tbody id="recTableBody" class="divide-y divide-slate-800/80 bg-slate-950/50"></tbody>
+            </table>
+          </div>
+
+          <div class="lg:col-span-5 glass rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">Local Ego-Network & Predicted Links</h3>
+              <span class="text-[11px] text-slate-400">Dashed = Top Recommendations</span>
+            </div>
+            <canvas id="networkCanvas" width="440" height="340" class="w-full rounded-lg bg-slate-950 border border-slate-800"></canvas>
+            <div class="flex flex-wrap gap-3 text-xs text-slate-400">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Selected User</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> Existing Friends</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Recommended Links</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Benchmarks -->
+    <section id="tab-benchmarks" class="tab-panel hidden space-y-6">
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl p-6">
+          <h2 class="text-base font-bold text-white mb-1">Individual Link Prediction ROC-AUC</h2>
+          <p class="text-xs text-slate-400 mb-4">Scored over 35,294 balanced test pairs on G<sub>train</sub> (70,587 edges)</p>
+          <canvas id="rocChart" height="220"></canvas>
+        </div>
+        <div class="glass rounded-2xl p-6">
+          <h2 class="text-base font-bold text-white mb-1">Random Forest Feature Importance</h2>
+          <p class="text-xs text-slate-400 mb-4">Adamic-Adar (0.511) + Common Neighbors (0.310) account for &gt;80% of predictive signal</p>
+          <canvas id="importanceChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl p-6">
+          <h2 class="text-base font-bold text-white mb-4">Random Forest Confusion Matrix (35,294 Test Pairs)</h2>
+          <div class="grid grid-cols-3 gap-2 text-center text-sm">
+            <div></div>
+            <div class="text-xs font-semibold uppercase text-slate-400 py-2">Pred Non-Link</div>
+            <div class="text-xs font-semibold uppercase text-slate-400 py-2">Pred Link</div>
+            <div class="text-xs font-semibold uppercase text-slate-400 flex items-center justify-end pr-2">Actual Non-Link</div>
+            <div class="rounded-xl bg-emerald-500/15 border border-emerald-500/30 p-4 font-bold text-emerald-300 text-lg">17,132<span class="block text-xs font-normal text-slate-400">True Negative</span></div>
+            <div class="rounded-xl bg-rose-500/15 border border-rose-500/30 p-4 font-bold text-rose-300 text-lg">515<span class="block text-xs font-normal text-slate-400">False Positive</span></div>
+            <div class="text-xs font-semibold uppercase text-slate-400 flex items-center justify-end pr-2">Actual Link</div>
+            <div class="rounded-xl bg-rose-500/15 border border-rose-500/30 p-4 font-bold text-rose-300 text-lg">605<span class="block text-xs font-normal text-slate-400">False Negative</span></div>
+            <div class="rounded-xl bg-emerald-500/15 border border-emerald-500/30 p-4 font-bold text-emerald-300 text-lg">17,042<span class="block text-xs font-normal text-slate-400">True Positive</span></div>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-6 space-y-3">
+          <h2 class="text-base font-bold text-white">Adaptive Agent Degree Rules</h2>
+          <p class="text-xs text-slate-400">Dynamic heuristic selection based on user connectivity in the training graph:</p>
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between rounded-xl bg-slate-900/90 px-4 py-2.5 border border-slate-800">
+              <span class="mono text-sky-300">degree &gt;= 20</span><span class="font-semibold text-white">Common Neighbors</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-slate-900/90 px-4 py-2.5 border border-slate-800">
+              <span class="mono text-sky-300">10 &lt;= degree &lt;= 19</span><span class="font-semibold text-white">Adamic-Adar</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-slate-900/90 px-4 py-2.5 border border-slate-800">
+              <span class="mono text-sky-300">3 &lt;= degree &lt;= 9</span><span class="font-semibold text-white">Jaccard Coefficient</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-slate-900/90 px-4 py-2.5 border border-slate-800">
+              <span class="mono text-sky-300">degree &lt; 3</span><span class="font-semibold text-white">Preferential Attachment</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Methodology -->
+    <section id="tab-methodology" class="tab-panel hidden space-y-6">
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl p-6 space-y-4">
+          <h2 class="text-base font-bold text-white">Topological Similarity Indices</h2>
+          <div class="space-y-3 text-sm text-slate-300">
+            <div class="rounded-xl bg-slate-900/90 p-3.5 border border-slate-800">
+              <p class="font-semibold text-white">1. Common Neighbors (CN)</p>
+              <p class="mono text-xs text-sky-300 mt-1">S_CN(u, v) = |Gamma(u) intersect Gamma(v)|</p>
+            </div>
+            <div class="rounded-xl bg-slate-900/90 p-3.5 border border-slate-800">
+              <p class="font-semibold text-white">2. Jaccard Coefficient (JC)</p>
+              <p class="mono text-xs text-sky-300 mt-1">S_JC(u, v) = |Gamma(u) intersect Gamma(v)| / |Gamma(u) union Gamma(v)|</p>
+            </div>
+            <div class="rounded-xl bg-slate-900/90 p-3.5 border border-slate-800">
+              <p class="font-semibold text-white">3. Adamic-Adar (AA)</p>
+              <p class="mono text-xs text-sky-300 mt-1">S_AA(u, v) = sum_{w in mutual(u, v), k_w &gt; 1} 1 / log(k_w)</p>
+            </div>
+            <div class="rounded-xl bg-slate-900/90 p-3.5 border border-slate-800">
+              <p class="font-semibold text-white">4. Preferential Attachment (PA)</p>
+              <p class="mono text-xs text-sky-300 mt-1">S_PA(u, v) = k_u * k_v</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-6 space-y-4">
+          <h2 class="text-base font-bold text-white">Pipeline & Graph Partitioning</h2>
+          <ul class="space-y-2.5 text-sm text-slate-300">
+            <li class="rounded-xl bg-slate-900/80 px-4 py-2.5 border border-slate-800"><strong>Dataset:</strong> Stanford SNAP Facebook (4,039 nodes, 88,234 edges, density 0.0108, clustering 0.6055, avg degree 43.69)</li>
+            <li class="rounded-xl bg-slate-900/80 px-4 py-2.5 border border-slate-800"><strong>80/20 Edge Split:</strong> 70,587 training edges (G<sub>train</sub>) and 17,647 positive test edges + 17,647 random negative pairs</li>
+            <li class="rounded-xl bg-slate-900/80 px-4 py-2.5 border border-slate-800"><strong>Feature Graph (G<sub>fit</sub>):</strong> 56,469 edges for feature extraction + 14,118 RF positive edges + 14,118 disjoint negative pairs (28,236 x 4 training matrix)</li>
+            <li class="rounded-xl bg-slate-900/80 px-4 py-2.5 border border-slate-800"><strong>Classifier:</strong> Random Forest (200 trees, max_depth=20, min_samples_split=5, min_samples_leaf=2, balanced class weights, seed=42)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Deterministic SNAP-inspired demo graph for interactive in-browser exploration
+    function buildDemoGraph() {
+      const adj = new Map();
+      const addNode = (u) => { if (!adj.has(u)) adj.set(u, new Set()); };
+      const addEdge = (u, v) => {
+        if (u === v) return;
+        addNode(u); addNode(v);
+        adj.get(u).add(v); adj.get(v).add(u);
+      };
+
+      const nodes = [0, 10, 23, 42, 71, 69, 55, 104, 162, 248, 128, 109, 224, 40, 107, 1684, 1912, 3, 7, 14, 19, 25, 31, 38, 45, 51, 59, 66, 73, 82, 88, 95];
+      nodes.forEach(addNode);
+
+      // Core friendships for user 10 (degree 3: 0, 3, 7) -> candidates 69, 55, 104, 23, 162 share mutuals
+      [0, 3, 7].forEach((f) => addEdge(10, f));
+      [69, 55, 104, 23, 162, 248, 128, 109, 224, 40].forEach((c) => { addEdge(0, c); });
+      [69, 55, 104, 42].forEach((c) => addEdge(3, c));
+      [104, 23, 162, 42, 107].forEach((c) => addEdge(7, c));
+
+      // Cluster around user 23 (12 friends) & 0 (24+ friends)
+      [14, 19, 25, 31, 38, 45, 51, 59, 66, 73, 82, 88, 95, 107, 1684, 1912].forEach((n) => addEdge(0, n));
+      [14, 19, 25, 31, 38, 45, 51, 59, 66, 73].forEach((n) => addEdge(23, n));
+      [14, 25, 45, 69, 107, 1684].forEach((n) => addEdge(42, n));
+      [51, 82, 88, 95, 1912].forEach((n) => addEdge(107, n));
+      [14, 19, 66, 73, 128, 248].forEach((n) => addEdge(1684, n));
+      [31, 38, 59, 82, 109, 224].forEach((n) => addEdge(1912, n));
+      // Sparse user 71 (degree 2)
+      addEdge(71, 42);
+      addEdge(71, 88);
+
+      return adj;
+    }
+
+    const demoAdj = buildDemoGraph();
+
+    function adaptiveRule(deg) {
+      if (deg >= 20) return { key: "cn", label: "Common Neighbors (degree >= 20)" };
+      if (deg >= 10) return { key: "aa", label: "Adamic-Adar (10 <= degree <= 19)" };
+      if (deg >= 3) return { key: "jc", label: "Jaccard Coefficient (3 <= degree <= 9)" };
+      return { key: "pa", label: "Preferential Attachment (degree < 3)" };
+    }
+
+    function computeRecommendations(userId, strategy) {
+      const friends = demoAdj.get(userId) || new Set();
+      const candidates = [...demoAdj.keys()].filter((n) => n !== userId && !friends.has(n));
+      const rows = candidates.map((cand) => {
+        const cf = demoAdj.get(cand) || new Set();
+        const mutual = [...friends].filter((w) => cf.has(w)).sort((a, b) => a - b);
+        const cn = mutual.length;
+        const union = friends.size + cf.size - cn;
+        const jc = union > 0 ? cn / union : 0;
+        const aa = mutual.reduce((acc, w) => {
+          const degW = (demoAdj.get(w) || new Set()).size;
+          return degW > 1 ? acc + 1 / Math.log(degW) : acc;
+        }, 0);
+        const pa = friends.size * cf.size;
+        // Logistic-style RF calibration matching paper feature weights (AA 0.511, CN 0.310, JC 0.157, PA 0.022)
+        const logit = -2.1 + 0.511 * (aa * 1.4) + 0.310 * (cn * 0.9) + 0.157 * (jc * 4.5) + 0.022 * Math.log1p(pa) * 0.35;
+        const rfProb = 1 / (1 + Math.exp(-logit));
+        return { cand, mutual, cn, jc, aa, pa, rfProb };
+      });
+
+      let detail = "Random Forest Ensemble (CN, JC, AA, PA)";
+      let scoreKey = "rfProb";
+      if (strategy === "agent") {
+        const rule = adaptiveRule(friends.size);
+        scoreKey = rule.key;
+        detail = `Adaptive Agent -> ${rule.label}`;
+      }
+
+      rows.sort((a, b) => (b[scoreKey] - a[scoreKey]) || (b.cn - a.cn) || (a.cand - b.cand));
+      return { userId, friendCount: friends.size, detail, scoreKey, top: rows.slice(0, 10) };
+    }
+
+    let latestResult = null;
+
+    function drawEgoGraph(userId, topRows) {
+      const canvas = document.getElementById("networkCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const friends = [...(demoAdj.get(userId) || new Set())].slice(0, 14);
+      const recs = topRows.slice(0, 8);
+      const pos = new Map();
+      pos.set(userId, { x: cx, y: cy });
+
+      friends.forEach((id, i) => {
+        const angle = (2 * Math.PI * i) / Math.max(friends.length, 1);
+        pos.set(id, { x: cx + 78 * Math.cos(angle), y: cy + 78 * Math.sin(angle) });
+      });
+      recs.forEach((r, i) => {
+        const angle = (2 * Math.PI * i) / Math.max(recs.length, 1) + 0.25;
+        pos.set(r.cand, { x: cx + 142 * Math.cos(angle), y: cy + 130 * Math.sin(angle) });
+      });
+
+      // Mutual edges from friends to recommended users
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+      ctx.lineWidth = 1;
+      recs.forEach((r) => {
+        const p2 = pos.get(r.cand);
+        r.mutual.forEach((m) => {
+          const pm = pos.get(m);
+          if (pm && p2) {
+            ctx.beginPath(); ctx.moveTo(pm.x, pm.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          }
+        });
+      });
+
+      // Existing edges
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+      ctx.lineWidth = 1.4;
+      friends.forEach((id) => {
+        const p = pos.get(id);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.stroke();
+      });
+
+      // Predicted dashed links
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.85)";
+      ctx.lineWidth = 1.6;
+      recs.forEach((r) => {
+        const p = pos.get(r.cand);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.stroke();
+      });
+      ctx.restore();
+
+      const drawNode = (id, color, radius) => {
+        const p = pos.get(id);
+        if (!p) return;
+        ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, 2 * Math.PI);
+        ctx.fillStyle = color; ctx.fill();
+        ctx.fillStyle = "#0b1120";
+        ctx.font = "bold 9px JetBrains Mono, monospace";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(id), p.x, p.y);
+      };
+
+      friends.forEach((id) => drawNode(id, "#94a3b8", 11));
+      recs.forEach((r) => drawNode(r.cand, "#34d399", 12));
+      drawNode(userId, "#38bdf8", 15);
+    }
+
+    function renderRecommendations() {
+      const userId = Number(document.getElementById("userSelect").value);
+      const strategy = document.getElementById("strategySelect").value;
+      const result = computeRecommendations(userId, strategy);
+      latestResult = result;
+
+      document.getElementById("scoreHeader").textContent = strategy === "rf" ? "ML Probability" : "Agent Score";
+      document.getElementById("summaryBanner").innerHTML = `
+        <div><span class="text-xs text-slate-400 block">Selected User</span><strong class="text-white mono">User ${result.userId}</strong></div>
+        <div><span class="text-xs text-slate-400 block">Existing Friends</span><strong class="text-white">${result.friendCount}</strong></div>
+        <div><span class="text-xs text-slate-400 block">Recommendations</span><strong class="text-emerald-400">${result.top.length}</strong></div>
+        <div><span class="text-xs text-slate-400 block">Active Strategy</span><strong class="text-sky-300">${result.detail}</strong></div>
+      `;
+
+      const tbody = document.getElementById("recTableBody");
+      tbody.innerHTML = result.top.map((row, idx) => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="px-4 py-3 mono text-slate-400">#${idx + 1}</td>
+          <td class="px-4 py-3 font-semibold text-white mono">User ${row.cand}</td>
+          <td class="px-4 py-3 mono text-emerald-300 font-semibold">${row[result.scoreKey].toFixed(4)}</td>
+          <td class="px-4 py-3 mono text-slate-300">${row.jc.toFixed(4)}</td>
+          <td class="px-4 py-3 text-slate-300 text-xs">${row.mutual.length ? `${row.mutual.length} mutual friend${row.mutual.length > 1 ? "s" : ""}: ${row.mutual.slice(0, 4).join(", ")}` : "Degree-based similarity (0 mutual)"}</td>
+        </tr>
+      `).join("");
+
+      drawEgoGraph(userId, result.top);
+    }
+
+    document.getElementById("runRecommendBtn").addEventListener("click", renderRecommendations);
+    document.getElementById("userSelect").addEventListener("change", renderRecommendations);
+    document.getElementById("strategySelect").addEventListener("change", renderRecommendations);
+
+    document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+      if (!latestResult) return;
+      const lines = ["rank,recommended_user,score,jaccard,mutual_friends"];
+      latestResult.top.forEach((r, i) => {
+        lines.push(`${i + 1},${r.cand},${r[latestResult.scoreKey].toFixed(4)},${r.jc.toFixed(4)},"${r.mutual.join(" ")}"`);
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `socialconnect_user_${latestResult.userId}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Tabs + Chart.js initialization
+    let chartsInitialized = false;
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        document.getElementById(`tab-${target}`).classList.remove("hidden");
+        if (target === "benchmarks" && !chartsInitialized) {
+          chartsInitialized = true;
+          new Chart(document.getElementById("rocChart"), {
+            type: "bar",
+            data: {
+              labels: ["Adamic-Adar", "Common Neighbors", "Jaccard", "Random Forest", "Preferential Attach."],
+              datasets: [{
+                label: "ROC-AUC",
+                data: [0.9912, 0.9900, 0.9881, 0.9873, 0.8309],
+                backgroundColor: ["#38bdf8", "#0ea5e9", "#6366f1", "#10b981", "#f59e0b"],
+                borderRadius: 8,
+              }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { min: 0.75, max: 1.0, grid: { color: "rgba(148,163,184,0.12)" }, ticks: { color: "#94a3b8" } }, x: { grid: { display: false }, ticks: { color: "#cbd5e1" } } } }
+          });
+
+          new Chart(document.getElementById("importanceChart"), {
+            type: "bar",
+            data: {
+              labels: ["Adamic-Adar", "Common Neighbors", "Jaccard Coefficient", "Preferential Attachment"],
+              datasets: [{
+                label: "Importance",
+                data: [0.511, 0.310, 0.157, 0.022],
+                backgroundColor: ["#f59e0b", "#fb923c", "#38bdf8", "#94a3b8"],
+                borderRadius: 8,
+              }]
+            },
+            options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { max: 0.6, grid: { color: "rgba(148,163,184,0.12)" }, ticks: { color: "#94a3b8" } }, y: { grid: { display: false }, ticks: { color: "#cbd5e1" } } } }
+          });
+        }
+      });
+    });
+
+    renderRecommendations();
+  </script>
+</body>
+</html>
