@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import pickle
 import tempfile
 from pathlib import Path
@@ -148,4 +149,5 @@ def build_app() -> gr.Blocks:
 
 
 if __name__ == "__main__":
-    build_app().launch()
+    port = int(os.environ.get("PORT", 7860))
+    build_app().launch(server_name="0.0.0.0", server_port=port)

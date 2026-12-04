@@ -85,6 +85,7 @@ Link-prediction-Recommender/
 ├── PE4.ipynb                  # Reproducible Colab/Jupyter notebook (Steps 1–8)
 ├── index.html                 # Static interactive dashboard for GitHub Pages
 ├── .nojekyll                   # Bypass Jekyll processing on GitHub Pages
+├── render.yaml                # Render Blueprint for live Gradio deployment
 ├── requirements.txt           # Python dependencies
 ├── link_prediction/
 │   ├── __init__.py            # Package exports
@@ -121,6 +122,8 @@ python train_and_eval.py --user-id 10 --top-k 10
 ```bash
 python app.py
 ```
+
+Or deploy permanently on **Render** using [render.yaml](render.yaml) (`pip install -r requirements.txt` → `python app.py`).
 
 ### 4. Run Unit Tests
 

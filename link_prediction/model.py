@@ -41,7 +41,7 @@ def train_random_forest(
         min_samples_leaf=min_samples_leaf,
         class_weight="balanced",
         random_state=random_state,
-        n_jobs=-1,
+        n_jobs=1,
     )
     clf.fit(x_train, y_train)
     return clf

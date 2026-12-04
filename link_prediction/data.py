@@ -31,7 +31,11 @@ def download_snap_facebook(dest_dir: Path | str = DEFAULT_DATA_DIR) -> Path:
 
     gz_path = target_dir / "facebook_combined.txt.gz"
     if not gz_path.exists():
-        urllib.request.urlretrieve(SNAP_FACEBOOK_URL, gz_path)
+        req = urllib.request.Request(
+            SNAP_FACEBOOK_URL, headers={"User-Agent": "SocialConnectAI/1.0"}
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp, gz_path.open("wb") as out:
+            out.write(resp.read())
 
     with gzip.open(gz_path, "rb") as src, txt_path.open("wb") as dst:
         dst.write(src.read())
